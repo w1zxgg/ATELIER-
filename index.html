@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dijital Gardırobum — Adım 6 (Gemini AI)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen font-sans">
+
+  <!-- Üst Menü -->
+  <header class="bg-white border-b border-stone-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-xl font-bold tracking-tight">ATELIER <span class="text-amber-600">AI</span></h1>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <input type="password" id="apiKeyInput" placeholder="Gemini API Anahtarı"
+          class="border border-stone-300 rounded-lg px-3 py-1.5 text-xs w-48 focus:outline-none focus:border-amber-600" />
+        <button id="saveApiKeyBtn" class="bg-stone-800 text-white text-xs px-3 py-1.5 rounded-lg hover:bg-stone-700 transition">
+          Anahtarı Kaydet
+        </button>
+        <button id="resetBtn" class="border border-stone-300 text-stone-600 text-xs px-3 py-1.5 rounded-lg hover:bg-stone-100 transition">
+          Örnek Veriye Dön
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-10">
+
+    <!-- Akıllı Kombin Oluşturucu -->
+    <section class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-amber-700">Akıllı Stilist</span>
+          <h2 class="text-xl font-bold mt-0.5">Bugün Ne Giymeli?</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <select id="outfitStyle" class="border border-stone-300 rounded-xl px-3 py-2 text-sm bg-stone-50">
+            <option value="Günlük">Tarz: Günlük</option>
+            <option value="İş / Ofis">Tarz: İş / Ofis</option>
+            <option value="Spor">Tarz: Spor</option>
+            <option value="Özel Davet">Tarz: Özel Davet</option>
+          </select>
+
+          <select id="outfitSeason" class="border border-stone-300 rounded-xl px-3 py-2 text-sm bg-stone-50">
+            <option value="Tümü">Hava: Farketmez</option>
+            <option value="Yaz">Hava: Sıcak / Yaz</option>
+            <option value="İlkbahar / Sonbahar">Hava: Serin / Bahar</option>
+            <option value="Kış">Hava: Soğuk / Kış</option>
+          </select>
+
+          <button id="generateOutfitBtn" class="bg-amber-600 text-white text-sm font-medium px-5 py-2 rounded-xl hover:bg-amber-700 transition">
+            Kombin Oluştur
+          </button>
+        </div>
+      </div>
+
+      <!-- Üretilen Kombin Sonucu -->
+      <div id="outfitResult" class="border-t border-stone-100 pt-5">
+        <p class="text-sm text-stone-500">
+          Gemini API anahtarı girersen yapay zeka gardırobundan parça seçip stilist yorumu yazar; anahtar girmezsen yerel puanlama motoru çalışır.
+        </p>
+      </div>
+    </section>
+
+    <!-- Favori Kombinlerim -->
+    <section class="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold">Favori Kombinlerim (<span id="favCount">0</span>)</h2>
+        <span class="text-xs text-stone-500">Beğendiğin kombinler burada saklanır</span>
+      </div>
+      <div id="favoritesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- Gardırop Formu ve Listesi -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+      <!-- SOL KOLON: Yeni Kıyafet Ekleme Formu -->
+      <section class="lg:col-span-1">
+        <div class="bg-white border border-stone-200 rounded-2xl p-5 shadow-sm sticky top-24">
+          <h2 class="text-base font-semibold mb-4">Yeni Kıyafet Ekle</h2>
+
+          <form id="addClothForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Kıyafet Fotoğrafı</label>
+              <input type="file" id="photoInput" accept="image/*" required
+                class="block w-full text-xs text-stone-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer" />
+
+              <div id="previewBox" class="hidden mt-3 relative h-40 bg-stone-100 rounded-xl overflow-hidden border border-stone-200">
+                <img id="previewImg" src="" alt="Ön izleme" class="w-full h-full object-contain" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Parça Adı</label>
+              <input type="text" id="nameInput" placeholder="Örn: Siyah Keten Gömlek" required
+                class="w-full border border-stone-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-600" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">Kategori</label>
+                <select id="categoryInput" class="w-full border border-stone-300 rounded-lg px-2.5 py-2 text-sm bg-white">
+                  <option value="Üst Giyim">Üst Giyim</option>
+                  <option value="Alt Giyim">Alt Giyim</option>
+                  <option value="Dış Giyim">Dış Giyim</option>
+                  <option value="Ayakkabı">Ayakkabı</option>
+                  <option value="Aksesuar">Aksesuar</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">Ana Renk</label>
+                <select id="colorInput" class="w-full border border-stone-300 rounded-lg px-2.5 py-2 text-sm bg-white">
+                  <option value="Beyaz">Beyaz</option>
+                  <option value="Siyah">Siyah</option>
+                  <option value="Bej">Bej</option>
+                  <option value="Lacivert">Lacivert</option>
+                  <option value="Mavi">Mavi</option>
+                  <option value="Gri">Gri</option>
+                  <option value="Kahverengi">Kahverengi</option>
+                  <option value="Yeşil">Yeşil</option>
+                  <option value="Kırmızı">Kırmızı</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">Tarz</label>
+                <select id="styleInput" class="w-full border border-stone-300 rounded-lg px-2.5 py-2 text-sm bg-white">
+                  <option value="Günlük">Günlük</option>
+                  <option value="İş / Ofis">İş / Ofis</option>
+                  <option value="Spor">Spor</option>
+                  <option value="Özel Davet">Özel Davet</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-stone-600 mb-1">Mevsim</label>
+                <select id="seasonInput" class="w-full border border-stone-300 rounded-lg px-2.5 py-2 text-sm bg-white">
+                  <option value="Dört Mevsim">Dört Mevsim</option>
+                  <option value="Yaz">Yaz</option>
+                  <option value="İlkbahar / Sonbahar">Bahar</option>
+                  <option value="Kış">Kış</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-stone-900 text-white font-medium text-sm py-2.5 rounded-xl hover:bg-stone-700 transition">
+              Gardıroba Kaydet
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- SAĞ KOLON: Gardırop Listesi -->
+      <section class="lg:col-span-2">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold">Gardırobum (<span id="itemCount">0</span>)</h2>
+
+          <select id="filterCategory" class="border border-stone-300 rounded-lg px-3 py-1.5 text-xs bg-white">
+            <option value="Tümü">Tüm Kategoriler</option>
+            <option value="Üst Giyim">Üst Giyim</option>
+            <option value="Alt Giyim">Alt Giyim</option>
+            <option value="Dış Giyim">Dış Giyim</option>
+            <option value="Ayakkabı">Ayakkabı</option>
+            <option value="Aksesuar">Aksesuar</option>
+          </select>
+        </div>
+
+        <div id="wardrobeGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "dijital_gardirop_v3";
+    const FAVORITES_KEY = "dijital_gardirop_favorites_v1";
+    const API_KEY_STORAGE = "dijital_gardirop_api_key_v1";
+    const GEMINI_MODEL = "gemini-2.5-flash";
+    const NEUTRAL_COLORS = ["Beyaz", "Siyah", "Bej", "Lacivert", "Gri"];
+
+    const INITIAL_WARDROBE = [
+      { id: 1, name: "Beyaz Basic Tişört", category: "Üst Giyim", color: "Beyaz", style: "Günlük", season: "Yaz", image: null, icon: "👕" },
+      { id: 2, name: "Lacivert Gömlek", category: "Üst Giyim", color: "Lacivert", style: "İş / Ofis", season: "Dört Mevsim", image: null, icon: "👔" },
+      { id: 3, name: "Mavi Mom Jean", category: "Alt Giyim", color: "Mavi", style: "Günlük", season: "Dört Mevsim", image: null, icon: "👖" },
+      { id: 4, name: "Siyah Kumaş Pantolon", category: "Alt Giyim", color: "Siyah", style: "İş / Ofis", season: "Dört Mevsim", image: null, icon: "👖" },
+      { id: 5, name: "Bej Trençkot", category: "Dış Giyim", color: "Bej", style: "İş / Ofis", season: "İlkbahar / Sonbahar", image: null, icon: "🧥" },
+      { id: 6, name: "Beyaz Sneaker", category: "Ayakkabı", color: "Beyaz", style: "Günlük", season: "Dört Mevsim", image: null, icon: "👟" },
+      { id: 7, name: "Siyah Loafer", category: "Ayakkabı", color: "Siyah", style: "İş / Ofis", season: "İlkbahar / Sonbahar", image: null, icon: "👞" }
+    ];
+
+    let wardrobe = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...INITIAL_WARDROBE];
+    let favorites = JSON.parse(localStorage.getItem(FAVORITES_KEY)) || [];
+    let geminiApiKey = localStorage.getItem(API_KEY_STORAGE) || "";
+    let compressedBase64Image = null;
+    let shownOutfitKeys = new Set();
+    let currentOutfit = null;
+
+    // Kayıtlı API anahtarını kutuya yerleştir
+    document.getElementById("apiKeyInput").value = geminiApiKey;
+    document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+      geminiApiKey = document.getElementById("apiKeyInput").value.trim();
+      localStorage.setItem(API_KEY_STORAGE, geminiApiKey);
+      alert(geminiApiKey ? "Gemini API anahtarı kaydedildi." : "API anahtarı temizlendi.");
+    });
+
+    function saveWardrobe() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(wardrobe));
+      } catch (e) {
+        alert("Tarayıcı hafızası doldu! Lütfen eski birkaç kıyafeti silin.");
+      }
+    }
+
+    function saveFavorites() {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    }
+
+    function scoreItem(item, targetStyle, targetSeason) {
+      let score = 0;
+      if (item.style === targetStyle) {
+        score += 40;
+      } else if (item.style === "Günlük" && targetStyle !== "Özel Davet") {
+        score += 15;
+      }
+      if (targetSeason === "Tümü" || item.season === "Dört Mevsim") {
+        score += 20;
+      } else if (item.season === targetSeason) {
+        score += 35;
+      }
+      return score;
+    }
+
+    function scoreColorHarmony(pieces) {
+      const colors = pieces.filter(Boolean).map((p) => p.color);
+      if (colors.length < 2) return 0;
+      let harmonyScore = 0;
+      for (let i = 0; i < colors.length; i++) {
+        for (let j = i + 1; j < colors.length; j++) {
+          const c1 = colors[i];
+          const c2 = colors[j];
+          if (c1 === c2) {
+            harmonyScore += 8;
+          } else if (NEUTRAL_COLORS.includes(c1) || NEUTRAL_COLORS.includes(c2)) {
+            harmonyScore += 12;
+          } else {
+            harmonyScore += 4;
+          }
+        }
+      }
+      return harmonyScore;
+    }
+
+    // YENİ FONKSİYON: Gemini API üzerinden kombin ve stilist yorumu iste
+    async function fetchGeminiOutfit(targetStyle, targetSeason, avoidKeys) {
+      const simplifiedWardrobe = wardrobe.map(({ id, name, category, color, style, season }) => ({
+        id, name, category, color, style, season
+      }));
+
+      const prompt = [
+        "Sen bir moda stilistisin. Aşağıdaki gardırop listesinden uyumlu bir kombin seç.",
+        `Hedef Tarz: ${targetStyle}`,
+        `Hedef Hava / Mevsim: ${targetSeason}`,
+        avoidKeys.length ? `Mümkünse şu parça gruplarını tekrarlama: ${avoidKeys.join(", ")}` : "",
+        "Sadece geçerli JSON döndür (markdown veya ekstra metin yazma). Şema:",
+        '{"selectedIds":[1,3,6],"stylistNote":"Kısa ve net Türkçe stilist açıklaması"}',
+        "Gardırop:",
+        JSON.stringify(simplifiedWardrobe)
+      ].filter(Boolean).join("\n");
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiApiKey
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.7
+          }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`API hatası: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const parsed = JSON.parse(rawText);
+
+      const pieces = Array.isArray(parsed.selectedIds)
+        ? parsed.selectedIds.map((id) => wardrobe.find((w) => w.id === id)).filter(Boolean)
+        : [];
+
+      if (pieces.length === 0) {
+        throw new Error("Geçerli parça seçilemedi.");
+      }
+
+      return {
+        pieces,
+        stylistNote: parsed.stylistNote || "Seçilen parçalar renk ve tarz açısından dengeli bir bütün oluşturuyor."
+      };
+    }
+
+    // Yerel puanlama ile kombin üretme (API yoksa veya hata verirse çalışır)
+    function generateLocalOutfit(targetStyle, targetSeason) {
+      const tops = wardrobe.filter((i) => i.category === "Üst Giyim");
+      const bottoms = wardrobe.filter((i) => i.category === "Alt Giyim");
+      const outers = wardrobe.filter((i) => i.category === "Dış Giyim");
+      const shoes = wardrobe.filter((i) => i.category === "Ayakkabı");
+
+      if (tops.length === 0 || bottoms.length === 0) {
+        return null;
+      }
+
+      const rankList = (list) =>
+        [...list]
+          .map((item) => ({
+            item,
+            total: scoreItem(item, targetStyle, targetSeason) + Math.random() * 14
+          }))
+          .sort((a, b) => b.total - a.total)
+          .slice(0, 3)
+          .map((x) => x.item);
+
+      const topCandidates = rankList(tops);
+      const bottomCandidates = rankList(bottoms);
+      const shoeCandidates = shoes.length ? rankList(shoes) : [null];
+      const needsOuter = targetSeason === "Kış" || targetSeason === "İlkbahar / Sonbahar" || targetStyle === "İş / Ofis";
+      const outerCandidates = needsOuter && outers.length ? [...rankList(outers), null] : [null, ...rankList(outers)];
+
+      let bestCombo = null;
+      let bestScore = -1;
+
+      for (const top of topCandidates) {
+        for (const bottom of bottomCandidates) {
+          for (const shoe of shoeCandidates) {
+            for (const outer of outerCandidates) {
+              const pieces = [top, bottom, outer, shoe].filter(Boolean);
+              const key = pieces.map((p) => p.id).sort().join("-");
+
+              let comboScore =
+                scoreItem(top, targetStyle, targetSeason) +
+                scoreItem(bottom, targetStyle, targetSeason) +
+                (shoe ? scoreItem(shoe, targetStyle, targetSeason) : 0) +
+                (outer ? scoreItem(outer, targetStyle, targetSeason) : 0) +
+                scoreColorHarmony(pieces);
+
+              if (shownOutfitKeys.has(key)) {
+                comboScore -= 50;
+              }
+
+              if (comboScore > bestScore) {
+                bestScore = comboScore;
+                bestCombo = pieces;
+              }
+            }
+          }
+        }
+      }
+
+      return {
+        pieces: bestCombo,
+        stylistNote: `${targetStyle} tarzına ve seçilen hava koşuluna uygun, renk dengesi gözetilerek oluşturulan yerel öneri.`
+      };
+    }
+
+    async function generateOutfit() {
+      const targetStyle = document.getElementById("outfitStyle").value;
+      const targetSeason = document.getElementById("outfitSeason").value;
+      const resultBox = document.getElementById("outfitResult");
+
+      if (wardrobe.length < 2) {
+        resultBox.innerHTML = `<p class="text-sm text-amber-700">Kombin oluşturmak için gardırobunda en az 2 parça olmalı.</p>`;
+        return;
+      }
+
+      resultBox.innerHTML = `<p class="text-sm text-stone-500">Kombin hazırlanıyor...</p>`;
+
+      let outcome = null;
+      let sourceLabel = "Yerel Stilist";
+
+      if (geminiApiKey) {
+        try {
+          outcome = await fetchGeminiOutfit(targetStyle, targetSeason, Array.from(shownOutfitKeys));
+          sourceLabel = "Gemini AI";
+        } catch (err) {
+          outcome = generateLocalOutfit(targetStyle, targetSeason);
+          sourceLabel = "Yerel Stilist (AI yedek mod)";
+        }
+      } else {
+        outcome = generateLocalOutfit(targetStyle, targetSeason);
+      }
+
+      if (!outcome || !outcome.pieces.length) {
+        resultBox.innerHTML = `<p class="text-sm text-amber-700">Kombin oluşturmak için gardırobunda en az <strong>1 Üst Giyim</strong> ve <strong>1 Alt Giyim</strong> parçası olmalı.</p>`;
+        return;
+      }
+
+      const key = outcome.pieces.map((p) => p.id).sort().join("-");
+      if (shownOutfitKeys.size >= 8) {
+        shownOutfitKeys.clear();
+      }
+      shownOutfitKeys.add(key);
+
+      currentOutfit = {
+        pieceIds: outcome.pieces.map((p) => p.id),
+        style: targetStyle,
+        season: targetSeason
+      };
+
+      renderOutfitCard(outcome.pieces, targetStyle, targetSeason, outcome.stylistNote, sourceLabel);
+    }
+
+    function renderOutfitCard(pieces, style, season, stylistNote, sourceLabel) {
+      const resultBox = document.getElementById("outfitResult");
+
+      const cardsHtml = pieces
+        .map((item) => {
+          const visual = item.image
+            ? `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />`
+            : `<span class="text-3xl">${item.icon}</span>`;
+
+          return `
+            <div class="bg-stone-50 border border-stone-200 rounded-xl p-3">
+              <div class="h-28 bg-white rounded-lg flex items-center justify-center overflow-hidden mb-2">
+                ${visual}
+              </div>
+              <span class="text-[10px] font-bold uppercase text-amber-700">${item.category}</span>
+              <p class="text-sm font-semibold truncate">${item.name}</p>
+              <p class="text-xs text-stone-500">${item.color}</p>
+            </div>
+          `;
+        })
+        .join("");
+
+      resultBox.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="text-xs text-stone-600">
+            <span class="font-semibold text-stone-800">${style}</span> •
+            <span>${season === "Tümü" ? "Tüm Hava Koşulları" : season}</span> •
+            <span class="text-amber-700 font-medium">${sourceLabel}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="outfitNoteInput" placeholder="Not ekle (opsiyonel)"
+              class="border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:border-amber-600" />
+            <button onclick="saveCurrentFavorite()" class="text-xs font-semibold text-white bg-stone-900 hover:bg-stone-700 px-3 py-1.5 rounded-lg transition">
+              ♥ Favoriye Kaydet
+            </button>
+            <button onclick="generateOutfit()" class="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 rounded-lg transition">
+              ↻ Başka Öner
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${cardsHtml}
+        </div>
+        <p class="text-xs text-stone-600 bg-amber-50/70 border border-amber-100 rounded-xl px-3.5 py-2.5 mt-4">
+          <strong class="text-amber-900">Stilist Notu:</strong> ${stylistNote}
+        </p>
+      `;
+    }
+
+    function saveCurrentFavorite() {
+      if (!currentOutfit) return;
+      const noteInput = document.getElementById("outfitNoteInput");
+      const note = noteInput ? noteInput.value.trim() : "";
+
+      const favEntry = {
+        id: Date.now(),
+        pieceIds: currentOutfit.pieceIds,
+        style: currentOutfit.style,
+        season: currentOutfit.season,
+        note: note,
+        date: new Date().toLocaleDateString("tr-TR")
+      };
+
+      favorites.unshift(favEntry);
+      saveFavorites();
+      renderFavorites();
+      if (noteInput) noteInput.value = "";
+    }
+
+    function renderFavorites() {
+      const grid = document.getElementById("favoritesGrid");
+      const countEl = document.getElementById("favCount");
+      countEl.textContent = favorites.length;
+
+      if (favorites.length === 0) {
+        grid.innerHTML = `<p class="text-sm text-stone-400 col-span-2">Henüz favori kombin kaydetmedin.</p>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      favorites.forEach((fav) => {
+        const pieces = fav.pieceIds
+          .map((id) => wardrobe.find((w) => w.id === id))
+          .filter(Boolean);
+
+        const thumbsHtml = pieces
+          .map((item) => {
+            const visual = item.image
+              ? `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />`
+              : `<span class="text-xl">${item.icon}</span>`;
+            return `
+              <div class="w-14 h-14 bg-stone-100 rounded-lg border border-stone-200 flex items-center justify-center overflow-hidden" title="${item.name}">
+                ${visual}
+              </div>
+            `;
+          })
+          .join("");
+
+        const card = document.createElement("div");
+        card.className = "border border-stone-200 rounded-xl p-4 bg-stone-50 flex flex-col justify-between gap-3";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between text-xs text-stone-500 mb-2">
+              <span class="font-semibold text-stone-700">${fav.style} • ${fav.season === "Tümü" ? "Tüm Havalar" : fav.season}</span>
+              <span>${fav.date}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">${thumbsHtml || '<span class="text-xs text-stone-400">Parçalar silinmiş</span>'}</div>
+            ${fav.note ? `<p class="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 mt-2.5">“${fav.note}”</p>` : ""}
+          </div>
+          <button onclick="deleteFavorite(${fav.id})" class="text-xs text-red-500 hover:underline self-start">
+            Favorilerden Kaldır
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function deleteFavorite(id) {
+      favorites = favorites.filter((f) => f.id !== id);
+      saveFavorites();
+      renderFavorites();
+    }
+
+    function compressImage(file, maxWidth = 500, quality = 0.75) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            let width = img.width;
+            let height = img.height;
+            if (width > maxWidth) {
+              height = Math.round((height * maxWidth) / width);
+              width = maxWidth;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+        };
+      });
+    }
+
+    document.getElementById("photoInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressedBase64Image = await compressImage(file);
+      document.getElementById("previewImg").src = compressedBase64Image;
+      document.getElementById("previewBox").classList.remove("hidden");
+    });
+
+    document.getElementById("addClothForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newItem = {
+        id: Date.now(),
+        name: document.getElementById("nameInput").value.trim(),
+        category: document.getElementById("categoryInput").value,
+        color: document.getElementById("colorInput").value,
+        style: document.getElementById("styleInput").value,
+        season: document.getElementById("seasonInput").value,
+        image: compressedBase64Image,
+        icon: "👕"
+      };
+      wardrobe.unshift(newItem);
+      saveWardrobe();
+      renderWardrobe();
+      e.target.reset();
+      compressedBase64Image = null;
+      document.getElementById("previewBox").classList.add("hidden");
+    });
+
+    function renderWardrobe() {
+      const grid = document.getElementById("wardrobeGrid");
+      const countEl = document.getElementById("itemCount");
+      const selectedFilter = document.getElementById("filterCategory").value;
+
+      const filteredItems = selectedFilter === "Tümü"
+        ? wardrobe
+        : wardrobe.filter((item) => item.category === selectedFilter);
+
+      countEl.textContent = filteredItems.length;
+      grid.innerHTML = "";
+
+      filteredItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "bg-white border border-stone-200 rounded-2xl p-3 flex flex-col justify-between shadow-sm";
+
+        const visualContent = item.image
+          ? `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />`
+          : `<span class="text-4xl">${item.icon}</span>`;
+
+        card.innerHTML = `
+          <div>
+            <div class="h-40 bg-stone-100 rounded-xl flex items-center justify-center overflow-hidden mb-3">
+              ${visualContent}
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">${item.category}</span>
+              <span class="text-[10px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">${item.style}</span>
+            </div>
+            <h3 class="font-semibold text-sm mt-1 truncate">${item.name}</h3>
+            <p class="text-xs text-stone-500 mt-0.5">${item.color} • ${item.season}</p>
+          </div>
+          <button onclick="deleteItem(${item.id})" class="mt-3 text-xs text-red-500 hover:underline self-start">
+            Sil
+          </button>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function deleteItem(id) {
+      wardrobe = wardrobe.filter((item) => item.id !== id);
+      saveWardrobe();
+      renderWardrobe();
+      renderFavorites();
+    }
+
+    document.getElementById("generateOutfitBtn").addEventListener("click", generateOutfit);
+    document.getElementById("filterCategory").addEventListener("change", renderWardrobe);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      wardrobe = [...INITIAL_WARDROBE];
+      shownOutfitKeys.clear();
+      saveWardrobe();
+      renderWardrobe();
+      renderFavorites();
+    });
+
+    renderWardrobe();
+    renderFavorites();
+  </script>
+</body>
+</html>
